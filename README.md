@@ -1,4 +1,4 @@
-# Handshake — Proposals That Stay Live After Claude Closes the Chat 🤝
+# Handshake — Proposals That Stay Live After Claude Closes the Chat 
 
 **Claude writes the proposal. Handshake closes the deal.**
 
@@ -10,30 +10,30 @@ There is no AI inside Handshake: zero model keys, zero token costs, zero markup 
 
 ## Table of Contents
 
-- [🚀 What Handshake Does](#-what-handshake-does)
-- [🎯 Core Features](#-core-features)
-- [🏗️ Project Structure](#️-project-structure)
-- [🧰 Technology Stack](#️-technology-stack)
-- [🔐 Accounts & Security](#-accounts--security)
-- [📡 API Endpoints](#-api-endpoints)
-- [🧩 Proposal Lifecycle](#-proposal-lifecycle)
-- [✍️ Client Signing Flow](#️-client-signing-flow)
-- [🤖 MCP Integration](#-mcp-integration)
-- [📊 Dashboard Analytics](#-dashboard-analytics)
-- [🏗️ System Architecture](#️-system-architecture)
-- [☁️ Deploy & Public URL](#️-deploy--public-url)
-- [🧪 Verification Status](#-verification-status)
-- [⚠️ Current Limitations](#️-current-limitations)
-- [🏆 Key Differentiator](#-key-differentiator)
-- [🔌 Claude Integration Setup](#-claude-integration-setup)
-- [🤝 Contributing](#-contributing)
-- [👥 Team](#-team)
-- [🙏 Acknowledgments](#-acknowledgments)
-- [📜 License](#-license)
+- [ What Handshake Does](#-what-handshake-does)
+- [ Core Features](#-core-features)
+- [ Project Structure](#️-project-structure)
+- [ Technology Stack](#️-technology-stack)
+- [ Accounts & Security](#-accounts--security)
+- [ API Endpoints](#-api-endpoints)
+- [ Proposal Lifecycle](#-proposal-lifecycle)
+- [ Client Signing Flow](#️-client-signing-flow)
+- [ MCP Integration](#-mcp-integration)
+- [ Dashboard Analytics](#-dashboard-analytics)
+- [ System Architecture](#️-system-architecture)
+- [ Deploy & Public URL](#️-deploy--public-url)
+- [ Verification Status](#-verification-status)
+- [ Current Limitations](#️-current-limitations)
+- [ Key Differentiator](#-key-differentiator)
+- [ Claude Integration Setup](#-claude-integration-setup)
+- [ Contributing](#-contributing)
+- [ Team](#-team)
+- [ Acknowledgments](#-acknowledgments)
+- [ License](#-license)
 
 (⬆ Back to top)
 
-## 🚀 What Handshake Does
+##  What Handshake Does
 
 A proposal sent inside a chat disappears the moment the conversation ends. The client can't re-read it, you can't see whether they opened it, and "yes" arrives as a vague reply buried three chats down.
 
@@ -60,7 +60,7 @@ Claude brief → Draft proposal → Live link → Open tracking → Signature �
 
 (⬆ Back to top)
 
-## 🎯 Core Features
+##  Core Features
 
 ### 1. Account-Based Workspaces
 Email + password signup and login. Passwords are hashed with scrypt + salt — never stored in plaintext. Each account owns a workspace containing its proposals, opens, and signatures. The dashboard refuses to open without a valid session, and logging in rotates the session token.
@@ -88,7 +88,7 @@ Signed-in visitors see a "Your book" section on the landing page with their real
 
 (⬆ Back to top)
 
-## 🏗️ Project Structure
+##  Project Structure
 
 ```
 handshake/
@@ -109,7 +109,7 @@ handshake/
 
 (⬆ Back to top)
 
-## 🧰 Technology Stack
+##  Technology Stack
 
 **Backend**
 - Node.js (>= 18), zero npm dependencies
@@ -130,7 +130,7 @@ handshake/
 
 (⬆ Back to top)
 
-## 🔐 Accounts & Security
+##  Accounts & Security
 
 | Concern | Implementation |
 |---|---|
@@ -144,7 +144,7 @@ handshake/
 
 (⬆ Back to top)
 
-## 📡 API Endpoints
+##  API Endpoints
 
 | Method | Path | Description |
 |---|---|---|
@@ -161,7 +161,7 @@ handshake/
 
 (⬆ Back to top)
 
-## 🧩 Proposal Lifecycle
+##  Proposal Lifecycle
 
 ```
 DRAFT ──publish──▶ LIVE (sent) ──client opens──▶ VIEWED ──client signs──▶ WON (accepted)
@@ -177,7 +177,7 @@ DRAFT ──publish──▶ LIVE (sent) ──client opens──▶ VIEWED ─�
 
 (⬆ Back to top)
 
-## ✍️ Client Signing Flow
+##  Client Signing Flow
 
 1. Client opens the `/p/:id` link from any device.
 2. They scroll the full proposal — cover, scope, timeline, pricing, payment schedule, team, terms.
@@ -188,7 +188,7 @@ DRAFT ──publish──▶ LIVE (sent) ──client opens──▶ VIEWED ─�
 
 (⬆ Back to top)
 
-## 🤖 MCP Integration
+##  MCP Integration
 
 Transport: Streamable HTTP — JSON-RPC over `POST /mcp/<workspace-key>`.
 
@@ -204,7 +204,7 @@ Claude writes the commercial content — Handshake only stores, serves, tracks, 
 
 (⬆ Back to top)
 
-## 📊 Dashboard Analytics
+##  Dashboard Analytics
 
 - **Stat cards** — proposal count, open pipeline value, signed value, total client opens (animated count-ups).
 - **Opens chart** — client opens per day over the last 14 days.
@@ -216,7 +216,7 @@ Claude writes the commercial content — Handshake only stores, serves, tracks, 
 
 (⬆ Back to top)
 
-## 🏗️ System Architecture
+##  System Architecture
 
 ```
                  ┌──────────────────────┐
@@ -243,7 +243,7 @@ Claude writes the commercial content — Handshake only stores, serves, tracks, 
 
 (⬆ Back to top)
 
-## ☁️ Deploy & Public URL
+##  Deploy & Public URL
 
 Claude's servers cannot reach `localhost` — the MCP endpoint must be public `https://`.
 
@@ -269,7 +269,7 @@ Environment variables:
 
 (⬆ Back to top)
 
-## 🧪 Verification Status
+##  Verification Status
 
 | Component | Status |
 |---|---|
@@ -282,11 +282,11 @@ Environment variables:
 | MCP tools via Claude connector | ✅ Verified — real proposal created through Claude |
 | Claude status chip (`lastMcpAt`) | ✅ Verified |
 | Landing "Your book" live stats | ✅ Implemented (session-gated) |
-| Automated test suite | ⚠️ None yet — manual verification only |
+
 
 (⬆ Back to top)
 
-## ⚠️ Current Limitations
+##  Current Limitations
 
 - **Storage** — single JSON file; fine for a demo/small studio, not multi-tenant scale. Move to SQLite/Postgres for production.
 - **No e-mail notifications** — opens and signatures only show inside the dashboard.
@@ -296,7 +296,7 @@ Environment variables:
 
 (⬆ Back to top)
 
-## 🏆 Key Differentiator
+##  Key Differentiator
 
 Generic proposal tools either (a) live inside a chat and vanish, or (b) charge you for AI tokens on top of hosting.
 
@@ -312,7 +312,7 @@ CHAT MESSAGE          HANDSHAKE
 
 (⬆ Back to top)
 
-## 🔌 Claude Integration Setup
+##  Claude Integration Setup
 
 1. **Public URL** — deploy the app or run the bundled tunnel (see above).
 2. **Copy your MCP link** — dashboard → **Connect Claude** → `https://YOUR-APP/mcp/<workspace-key>`.
@@ -325,13 +325,10 @@ CHAT MESSAGE          HANDSHAKE
 
 (⬆ Back to top)
 
-## 🤝 Contributing
+##  Contributing
 
 Handshake is a zero-dependency Node.js app — clone it, `npm start`, and you're running. The frontend is plain HTML/CSS/JS in `public/`; the entire backend is `server.js`. PRs welcome for tests, notifications, and richer editors.
 
-## 👥 Team
-
-Handshake — built as a proposal-operations layer for Claude-powered studios.
 
 ## 🙏 Acknowledgments
 
@@ -339,8 +336,5 @@ Handshake — built as a proposal-operations layer for Claude-powered studios.
 - **Cloudflare** — quick tunnels for public HTTPS during development
 - **Node.js** — the entire backend in one file, zero dependencies
 
-## 📜 License
-
-MIT — see `package.json`.
 
 (⬆ Back to top)
