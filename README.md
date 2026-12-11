@@ -30,9 +30,9 @@ There is no AI inside Handshake: zero model keys, zero token costs, zero markup 
 - [ Contributing](#-contributing)
 - [ Acknowledgments](#-acknowledgments)
 
----
-
 (⬆ Back to top)
+
+---
 
 ##  What Handshake Does
 
@@ -117,6 +117,7 @@ handshake/
 ```
 
 (⬆ Back to top)
+
 ---
 
 ##  Technology Stack
@@ -139,6 +140,7 @@ handshake/
 - `DATA_DIR` / `BASE_URL` / `PORT` environment configuration
 
 (⬆ Back to top)
+
 ---
 
 
