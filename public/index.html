@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3eee6">
+<title>Handshake — Proposals that stay live after Claude closes the chat</title>
+<meta name="description" content="Claude writes the proposal on your plan. Handshake keeps it live: edit it, share one link, see when it is opened, and collect a signature.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <nav class="top">
+    <a class="logo" href="/" id="logo"></a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn sm" href="#how">How it works</a>
+      <a class="btn sm" href="#book" id="navpipe" style="display:none">Pipeline</a>
+      <a class="btn sm" href="#pricing">Pricing</a>
+      <a class="btn sm primary" href="#start" id="navcta">Create account</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="pill glass rv"><em>MCP</em> Your Claude plan does the writing · Handshake has no AI bill</div>
+    <h1 class="rv" style="--d:.06s">The proposal leaves the chat.<br><span class="grad-text">The deal stays live.</span></h1>
+    <p class="lead rv" style="--d:.12s">Studios ask Claude for a client proposal. It lands here as a page you can edit, price, publish, and get signed. Claude never has to host anything.</p>
+    <div class="cta rv" style="--d:.18s">
+      <a class="btn primary" href="#start">Create account</a>
+      <a class="btn" href="#how">See the path</a>
+    </div>
+
+    <div class="stage rv" style="--d:.24s">
+      <div class="glass glow float">
+        <div class="bubble u">Draft a proposal for Harbor &amp; Co. Second office, quieter identity, six-page site. About six weeks, USD.</div>
+        <div class="bubble c">Writing the brief, the timeline, and three priced lines. Sending it to Handshake as a draft.</div>
+        <div class="tool"><span class="spin"></span> create_proposal</div>
+      </div>
+      <div class="beam"></div>
+      <div class="glass glow preview float" style="animation-delay:-2.4s">
+        <span class="chip accepted">accepted</span>
+        <h4>Brand, site, and launch</h4>
+        <small class="mute">Harbor &amp; Co. · signed by Maya Chen</small>
+        <div style="margin-top:12px">
+          <div class="row"><span>Identity system</span><b>$6,200</b></div>
+          <div class="row"><span>Six-page site</span><b>$9,800</b></div>
+          <div class="row"><span>Handover · 8h</span><b>$2,400</b></div>
+        </div>
+        <div class="tot"><span>Won</span><span class="grad-text">$18,400</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section id="book" hidden>
+    <div class="eyebrow rv">Your book</div>
+    <h2 class="rv">What your workspace looks like now</h2>
+    <p class="mute rv" style="max-width:560px">Live figures from your account. Nothing here is sample data — it fills in as you publish proposals and clients open them.</p>
+    <div class="metrics">
+      <div class="glass glow metric rv"><span class="eyebrow">Open pipeline</span><b id="m-open">$0</b><span>Sent and viewed proposals</span></div>
+      <div class="glass glow metric rv" style="--d:.06s"><span class="eyebrow">Signed</span><b id="m-signed">$0</b><span>Won deals</span></div>
+      <div class="glass glow metric rv" style="--d:.12s"><span class="eyebrow">Opens</span><b id="m-opens">0</b><span>Recorded on live links</span></div>
+      <div class="glass glow metric rv" style="--d:.18s"><span class="eyebrow">Close rate</span><b id="m-rate">0%</b><span>Signed of what you sent</span></div>
+    </div>
+    <div class="split" style="margin-top:18px">
+      <div class="glass rv">
+        <h3>Value by stage</h3>
+        <div class="bars" id="stagebars" style="margin-top:18px"></div>
+        <p class="mute" style="margin-top:16px;font-size:14px">Drafts are private. Live links are with the client. Viewed means someone opened them. Won means a name is on the page.</p>
+      </div>
+      <div class="glass rv" style="padding:8px 8px 12px">
+        <div class="tablewrap">
+          <table class="deals">
+            <thead><tr><th>Client</th><th>Stage</th><th>Value</th></tr></thead>
+            <tbody id="deals"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="eyebrow rv">How it works</div>
+    <h2 class="rv">Claude writes. You run the room.</h2>
+    <div class="grid3">
+      <article class="glass glow lift card rv"><div class="ico">01</div><h3>Ask in plain language</h3><p>Name the client, the job, and the budget shape. Claude writes the summary, sections, and line items on the plan you already pay for.</p></article>
+      <article class="glass glow lift card rv" style="--d:.08s"><div class="ico">02</div><h3>Edit before it is public</h3><p>The draft shows up in the workspace. Change a sentence or a rate, add a note only your team sees, then publish one link.</p></article>
+      <article class="glass glow lift card rv" style="--d:.16s"><div class="ico">03</div><h3>Watch it, then close it</h3><p>You see opens over the last two weeks, who has gone quiet, and a signature with a name and a time. Ask Claude who needs a nudge.</p></article>
+    </div>
+    <div class="split">
+      <div class="glass rv"><h3>Claude</h3><ul><li>Turns a messy brief into a proposal</li><li>Prices the work from what you described</li><li>Rewrites a section when the client pushes back</li><li>Reads live status when you ask who is quiet</li></ul></div>
+      <div class="glass rv" style="--d:.08s"><h3>Handshake</h3><ul><li>Keeps every proposal at a stable link</li><li>Lets a person edit, unpublish, or delete</li><li>Counts opens and stores the signature</li><li>Costs hosting only. No model key in the app</li></ul></div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="eyebrow rv">The money</div>
+    <h2 class="rv">You pay for hosting. They pay for Claude.</h2>
+    <div class="pricegrid">
+      <article class="glass card rv"><div class="eyebrow">This preview</div><div class="price">$0</div><p style="margin-top:10px">One workspace, edits, live links, open tracking, and signatures. No card. No model key to paste.</p></article>
+      <article class="glass card rv" style="--d:.08s"><div class="eyebrow">Studio, when we charge</div><div class="price">$29<span>/mo</span></div><p style="margin-top:10px">The price a working studio would pay after the first hundred customers. Still no AI line item, because the writing stays on their Claude plan.</p></article>
+      <article class="glass card rv" style="--d:.16s"><div class="eyebrow">What it costs us</div><div class="price">~$1<span>/workspace</span></div><p style="margin-top:10px">A small JSON file and a public page. The expensive part, the model, never runs here. Margin is almost the whole subscription.</p></article>
+    </div>
+    <div class="faq">
+      <details class="glass" open><summary>Is there an AI key in this app?</summary><p>No. Handshake never calls OpenAI, Anthropic, or any other model. Claude talks to it through MCP, on the customer’s own plan.</p></details>
+      <details class="glass"><summary>What can a client do with the link?</summary><p>Read the live proposal and sign it with their name. Prices and copy change only in your workspace, then the same link updates.</p></details>
+      <details class="glass"><summary>Why not just leave it in the chat?</summary><p>A chat ends. A link stays up, shows you when it was opened, and can be signed on a phone between meetings.</p></details>
+    </div>
+  </section>
+
+  <section class="connect glass rv" id="start">
+    <div class="eyebrow">Start</div>
+    <h2>Create your account. Connect Claude.</h2>
+    <p class="mute">One account keeps your workspace, proposals, opens, and signatures in one place. Sign in anytime to pick up where you left off.</p>
+    <form class="ws account" id="signup">
+      <input id="sname" placeholder="Studio or company name" maxlength="60" autocomplete="organization">
+      <input id="semail" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="spass" type="password" placeholder="Password · 6+ characters" minlength="6" autocomplete="new-password" required>
+      <button class="btn primary">Create account</button>
+    </form>
+    <form class="ws account" id="login">
+      <input id="lemail" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="lpass" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="btn">Sign in</button>
+    </form>
+    <div class="steps"><b style="color:var(--ink)">In Claude:</b> Settings → Connectors → Add custom connector → paste the MCP link. Then: <i>“Draft a proposal for…”</i></div>
+  </section>
+
+  <footer>Handshake · Proposals on the Model Context Protocol · No AI keys in this app</footer>
+</div>
+<script src="/common.js"></script>
+<script>
+  $('#logo').innerHTML = LOGO;
+  reveal();
+  const go = (session) => { localStorage.setItem('hs_session', session); localStorage.removeItem('hs_key'); location.href = '/app?s=' + session + '&welcome=1'; };
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong'); return d; });
+  const tot = (p) => p.total ?? (p.items || []).reduce((s, i) => s + i.qty * i.price, 0);
+  const stageName = (s) => (s === 'sent' ? 'live' : s === 'accepted' ? 'won' : s);
+  const renderBook = (ps) => {
+    const cur = (ps.find((p) => p.currency) || {}).currency || 'USD';
+    const sum = (list) => list.reduce((s, p) => s + tot(p), 0);
+    const open = ps.filter((p) => p.status === 'sent' || p.status === 'viewed');
+    const won = ps.filter((p) => p.status === 'accepted');
+    const published = ps.filter((p) => p.status !== 'draft');
+    const views = ps.reduce((s, p) => s + (p.views || 0), 0);
+    $('#m-open').textContent = money(sum(open), cur);
+    $('#m-signed').textContent = money(sum(won), cur);
+    $('#m-opens').textContent = views;
+    $('#m-rate').textContent = (published.length ? Math.round((won.length / published.length) * 100) : 0) + '%';
+    const stages = [['draft', 'Draft'], ['sent', 'Live'], ['viewed', 'Viewed'], ['accepted', 'Won']];
+    const rows = stages.map(([k, l]) => { const items = ps.filter((p) => p.status === k); return { l, m: sum(items) }; });
+    const peak = Math.max(1, ...rows.map((r) => r.m));
+    $('#stagebars').innerHTML = rows.map((r) => `<div class="frow"><span>${r.l}</span><div class="track"><i style="width:${(r.m / peak) * 100}%"></i></div><b>${money(r.m, cur)}</b></div>`).join('');
+    const top = [...ps].sort((a, b) => tot(b) - tot(a)).slice(0, 8);
+    $('#deals').innerHTML = top.map((p) => `<tr><td>${esc(p.client || p.title)}</td><td><span class="chip ${p.status === 'sent' ? 'sent' : p.status}">${stageName(p.status)}</span></td><td>${money(tot(p), p.currency)}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No proposals yet — publish your first and it shows up here.</td></tr>';
+  };
+  $('#signup').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.submitter || $('#signup button'); b.disabled = true; b.textContent = 'Creating…';
+    try { go((await post('/api/signup', { name: $('#sname').value, email: $('#semail').value, password: $('#spass').value })).session); }
+    catch (err) { toast(err.message); b.disabled = false; b.textContent = 'Create account'; }
+  };
+  $('#login').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.submitter || $('#login button'); b.disabled = true; b.textContent = 'Signing in…';
+    try { go((await post('/api/login', { email: $('#lemail').value, password: $('#lpass').value })).session); }
+    catch (err) { toast(err.message); b.disabled = false; b.textContent = 'Sign in'; }
+  };
+  const k = localStorage.getItem('hs_session');
+  if (k) {
+    $('#navcta').outerHTML = `<a class="btn sm primary" href="/app">Open dashboard</a>`;
+    fetch(`/api/ws/${k}/proposals`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d) return;
+      renderBook(d.proposals || []);
+      $('#book').hidden = false;
+      $('#navpipe').style.display = '';
+    }).catch(() => {});
+  }
+</script>
+</body>
+</html>

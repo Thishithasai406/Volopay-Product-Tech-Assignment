@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3eee6">
+<title>Proposal — Handshake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<canvas id="fx"></canvas>
+<div class="sheetwrap">
+  <header class="pubbar">
+    <a class="logo" href="/" id="logo"></a>
+    <span class="mute" id="who" style="font-size:14px"></span>
+  </header>
+  <main id="doc"><div class="glass paper"><div class="faint">Loading the proposal…</div></div></main>
+</div>
+<script src="/common.js"></script>
+<script>
+const id = location.pathname.split('/').pop();
+const preview = new URLSearchParams(location.search).get('v') === '0';
+const D = $('#doc');
+const COLORS = ['#0f766e', '#0369a1', '#b45309', '#7c3aed', '#be123c', '#44403c'];
+$('#logo').innerHTML = LOGO;
+
+(async () => {
+  const r = await fetch(`/api/public/${id}${preview ? '?v=0' : ''}`);
+  if (!r.ok) {
+    D.innerHTML = `<div class="glass paper err"><h1>This link is not live</h1><p class="mute" style="margin-top:8px">The proposal is still a draft, or the address is old. Ask the sender to publish it again.</p></div>`;
+    return;
+  }
+  draw(await r.json());
+})();
+
+function daysLeft(valid) {
+  if (!valid) return null;
+  return Math.ceil((new Date(valid + 'T23:59:59') - Date.now()) / 864e5);
+}
+
+function draw(p) {
+  document.title = `${p.title} — ${p.studio || 'Handshake'}`;
+  $('#who').textContent = p.studio ? 'Prepared by ' + p.studio : '';
+  const left = daysLeft(p.validUntil);
+  const expired = left !== null && left < 0 && p.status !== 'accepted';
+  const date = p.validUntil ? new Date(p.validUntil + 'T00:00').toLocaleDateString('en-US', { dateStyle: 'long' }) : '';
+  const sum = (p.items || []).reduce((s, i) => s + i.qty * i.price, 0) || p.total || 0;
+  const mix = (p.items || []).map((i, n) => {
+    const amt = i.qty * i.price;
+    const pct = sum ? (amt / sum) * 100 : 0;
+    return { ...i, amt, pct, color: COLORS[n % COLORS.length] };
+  });
+  const extra = extraBlocks(p);
+  D.innerHTML = `
+    <section class="glass paper rv" style="margin-top:0">
+      <div class="from">Proposal${p.studio ? ' · ' + esc(p.studio) : ''}</div>
+      <h1>${esc(p.title)}</h1>
+      <div class="for">
+        ${p.client ? `<span>Prepared for <b>${esc(p.client)}</b></span>` : ''}
+        ${date ? `<span>Valid until <b>${date}</b></span>` : ''}
+        <span>Issued <b>${new Date(p.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}</b></span>
+        ${p.status === 'accepted' ? '<span class="chip accepted">signed</span>' : left !== null && left >= 0 && left <= 10 ? `<span class="chip viewed">${left === 0 ? 'Expires today' : 'Expires in ' + left + ' day' + (left === 1 ? '' : 's')}</span>` : ''}
+      </div>
+      ${p.summary ? `<p class="summary">${esc(p.summary)}</p>` : ''}
+    </section>
+    ${(p.sections || []).map((s, i) => `<section class="glass paper block rv"><h2><i>${String(i + 1).padStart(2, '0')}</i> ${esc(s.heading)}</h2><p>${esc(s.body)}</p></section>`).join('')}
+    ${extra}
+    ${mix.length ? `<section class="glass paper block rv"><h2><i>$</i> Investment</h2>
+      <div class="mix">${mix.map((i) => `<i style="width:${i.pct}%;background:${i.color}" title="${esc(i.description)}"></i>`).join('')}</div>
+      <div class="legend" style="margin-bottom:8px">${mix.map((i) => `<div><span><i class="swatch" style="background:${i.color}"></i>${esc(i.description)}</span> <b>${Math.round(i.pct)}%</b></div>`).join('')}</div>
+      <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
+      ${mix.map((i) => `<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${money(i.price, p.currency)}</td><td>${money(i.amt, p.currency)}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="sum"><span>Total</span><b class="grad-text" id="tt">${money(0, p.currency)}</b></div>
+    </section>` : ''}
+    <div id="end"></div>
+    <div class="pwr rv">Sent with <a href="/">Handshake</a> · the page stays live, the writing happened in Claude</div>`;
+  if ($('#tt')) countUp($('#tt'), p.total, p.currency);
+  end(p, expired);
+  if (!preview && p.status !== 'accepted' && !expired) signbar(sum, p.currency);
+  reveal();
+}
+
+function extraBlocks(p) {
+  const out = [];
+  if ((p.deliverables || []).length) out.push(`<section class="glass paper block rv"><h2><i>✓</i> Deliverables</h2><ul class="checks">${p.deliverables.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></section>`);
+  if ((p.phases || []).length) out.push(`<section class="glass paper block rv"><h2><i>◷</i> Timeline</h2><div class="plist">${p.phases.map((t) => `<div class="prow"><div><b>${esc(t.name)}</b>${t.detail ? `<p>${esc(t.detail)}</p>` : ''}</div><span class="wk">${(+t.weeks || 0)} wk</span></div>`).join('')}</div></section>`);
+  if ((p.outcomes || []).length) out.push(`<section class="glass paper block rv"><h2><i>↗</i> Outcomes</h2><div class="outcomes">${p.outcomes.map((o) => `<div><small>${esc(o.label)}</small><b>${esc(o.detail || o.value || '')}</b></div>`).join('')}</div></section>`);
+  if ((p.payments || []).length) out.push(`<section class="glass paper block rv"><h2><i>%</i> Payment schedule</h2><div class="bars">${p.payments.map((t) => `<div class="frow"><span>${esc(t.label)}</span><div class="track"><i style="width:${Math.max(0, Math.min(100, +t.percent || 0))}%"></i></div><b>${Math.round(+t.percent || 0)}%</b></div>`).join('')}</div></section>`);
+  if ((p.team || []).length) out.push(`<section class="glass paper block rv"><h2><i>☺</i> Team</h2><div class="teamgrid">${p.team.map((t) => `<div class="member"><span class="avatar">${esc(/to be assigned|^tba$/i.test(t.name || '') ? '—' : (t.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</span><div><b>${esc(t.name)}</b><small>${esc(t.role)}</small></div></div>`).join('')}</div></section>`);
+  if ((p.assumptions || []).length) out.push(`<section class="glass paper block rv"><h2><i>i</i> Assumptions</h2><ul class="alist">${p.assumptions.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></section>`);
+  return out.join('');
+}
+
+function signbar(total, currency) {
+  document.querySelector('.signbar')?.remove();
+  const bar = document.createElement('div');
+  bar.className = 'signbar';
+  bar.innerHTML = `<div class="meta"><b>${money(total, currency)}</b><span>Ready to accept · review above, then sign below</span></div><button class="btn primary" id="sb-open">Sign &amp; accept</button>`;
+  document.body.appendChild(bar);
+  document.body.classList.add('signable');
+  $('#sb-open').onclick = () => {
+    $('#end').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => $('#nm')?.focus({ preventScroll: true }), 420);
+  };
+}
+
+function end(p, expired) {
+  document.querySelector('.signbar')?.remove();
+  document.body.classList.remove('signable');
+  const el = $('#end');
+  const total = (p.items || []).reduce((s, i) => s + i.qty * i.price, 0) || p.total || 0;
+  const valid = p.validUntil ? new Date(p.validUntil + 'T00:00').toLocaleDateString('en-US', { dateStyle: 'long' }) : '';
+  if (p.status === 'accepted') {
+    el.innerHTML = `<section class="glass paper done rv in"><div class="seal"><svg viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></div>
+      <div class="mute">Accepted and signed by</div><div class="signed">${esc(p.signedBy)}</div>
+      <div class="faint" style="font-size:13.5px">${new Date(p.signedAt).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })}</div></section>`;
+    return;
+  }
+  if (expired) { el.innerHTML = `<section class="glass paper sign rv in"><h2>This offer has expired</h2><p class="mute">Ask ${esc(p.studio || 'the sender')} for a refreshed date. The copy above is what they last published.</p></section>`; return; }
+  if (preview) { el.innerHTML = `<section class="glass paper sign rv in"><h2>Preview</h2><p class="mute">You are looking at the client page. Signing and view tracking stay off in preview.</p></section>`; return; }
+  el.innerHTML = `<section class="glass paper sign rv"><div class="eyebrow">Ready when you are</div><h2>Accept this proposal</h2>
+    <p class="mute">Total <b class="grad-text" style="font-size:20px">${money(total, p.currency)}</b>${valid ? ` · valid until ${valid}` : ''}</p>
+    <div class="sigsteps"><div><i>1</i>Review the scope, price, and terms above</div><div><i>2</i>Sign with your full name</div><div><i>3</i>The sender is notified the moment you sign</div></div>
+    <form class="sig" id="sf"><input id="nm" placeholder="Your full name" maxlength="80" autocomplete="name" required><button class="btn primary">Sign and accept</button><small>By signing you agree to the scope, price, and terms on this page. We store your name and the time only.</small></form></section>`;
+  $('#sf').onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.submitter || $('#sf button');
+    b.disabled = true;
+    const r = await fetch(`/api/public/${id}/accept`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('#nm').value }) });
+    if (!r.ok) { b.disabled = false; toast((await r.json()).error || 'Could not record the signature'); return; }
+    const d = await (await fetch(`/api/public/${id}?v=0`)).json();
+    end(d, false);
+    confetti();
+    $('#end').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+}
+
+function confetti() {
+  const c = $('#fx'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#0f766e', '#0369a1', '#b45309', '#047857', '#fdba74'];
+  const ps = Array.from({ length: 120 }, () => ({ x: innerWidth / 2, y: innerHeight * .62, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, s: Math.random() * 7 + 3, c: cols[Math.random() * cols.length | 0], r: Math.random() * 6, vr: (Math.random() - .5) * .3 }));
+  let f = 0;
+  (function t() {
+    x.clearRect(0, 0, c.width, c.height);
+    ps.forEach((p) => { p.vy += .32; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - f / 100); x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (++f < 110) requestAnimationFrame(t); else x.clearRect(0, 0, c.width, c.height);
+  })();
+}
+</script>
+</body>
+</html>

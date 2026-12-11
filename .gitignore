@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Runtime data — contains accounts, password hashes, and proposals.
+# Never commit real user data.
+data.json
+
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Tunnel binary (re-download instead of committing ~55MB)
+cloudflared.exe
+cloudflared*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+nul
+*.log
+
+# Editor dirs
+.vscode/
+.idea/

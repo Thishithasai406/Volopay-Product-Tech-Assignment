@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3eee6">
+<title>Workspace — Handshake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..700&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <div class="bar">
+    <a class="logo" href="/" id="logo"></a>
+    <div class="r" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="wsname glass" id="wsname">…</span>
+      <span class="conn" id="conn"></span>
+      <button class="btn sm" id="connect" type="button">Connect Claude</button>
+      <button class="btn sm primary" id="new" type="button">New proposal</button>
+    </div>
+  </div>
+
+  <div class="hello">
+    <div>
+      <p class="eyebrow" id="today"></p>
+      <h1 id="hello">Workspace</h1>
+    </div>
+    <div style="text-align:right">
+      <div class="livedot">Live book</div>
+      <p class="mute" id="sub" style="margin-top:4px"></p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="glass glow stat"><small>Proposals</small><b id="s1">0</b><em id="s1s"></em></div>
+    <div class="glass glow stat"><small>Open pipeline</small><b id="s2">$0</b><em id="s2s">Sent and viewed</em></div>
+    <div class="glass glow stat"><small>Signed</small><b id="s3">$0</b><em id="s3s"></em></div>
+    <div class="glass glow stat"><small>Client opens</small><b id="s4">0</b><em id="s4s">Across every live link</em></div>
+  </div>
+
+  <div class="insights" id="insights"></div>
+  <div class="splitdash">
+    <section class="glass panel" id="activity"></section>
+    <section class="glass panel" id="clients"></section>
+  </div>
+
+  <div class="tools">
+    <input id="q" placeholder="Search a client or title" autocomplete="off">
+    <div class="filters" id="filters">
+      <button class="btn sm on" type="button" data-f="all">All</button>
+      <button class="btn sm" type="button" data-f="draft">Draft</button>
+      <button class="btn sm" type="button" data-f="sent">Live</button>
+      <button class="btn sm" type="button" data-f="viewed">Viewed</button>
+      <button class="btn sm" type="button" data-f="accepted">Won</button>
+      <button class="btn sm" type="button" data-f="attention" id="fattn">Follow up</button>
+    </div>
+    <div class="seg" style="margin-left:auto">
+      <button class="btn sm on" type="button" data-m="grid">Cards</button>
+      <button class="btn sm" type="button" data-m="board">Board</button>
+    </div>
+    <span class="mute" style="font-size:12px;white-space:nowrap">N = new · / = search</span>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="glass drawer" id="drawer" aria-label="Proposal editor"></aside>
+
+<div class="modal" id="modal"><div class="glass sheet">
+  <h2 class="grad-text">Connect Claude</h2>
+  <p class="mute">Handshake is the connector. Claude writes on the plan you already pay for, and the draft shows up in this book.</p>
+  <ol>
+    <li>In Claude, open <b>Settings → Connectors → Add custom connector</b>.</li>
+    <li>Name it <b>Handshake</b> and paste this private MCP link.</li>
+  </ol>
+  <div class="linkbox"><span id="mcpurl"></span><button class="btn sm" id="cpmcp" type="button">Copy</button></div>
+  <ol start="3"><li>Start a chat and try a real brief:</li></ol>
+  <div class="prompt">Draft a proposal for Bluebird Dental: a four-week social launch for the new clinic. Price it in USD, include terms, and leave it as a draft.</div>
+  <div style="display:flex;justify-content:flex-end;margin-top:20px"><button class="btn primary" id="closem" type="button">Back to the book</button></div>
+</div></div>
+
+<script src="/common.js"></script>
+<script>
+const qs = new URLSearchParams(location.search);
+const KEY = qs.get('s') || localStorage.getItem('hs_session');
+if (!KEY) { location.replace('/#start'); throw new Error('login required'); }
+localStorage.setItem('hs_session', KEY);
+localStorage.removeItem('hs_key');
+$('#logo').innerHTML = LOGO;
+$('#today').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+let WS = null, LIST = [], seen = null, cur = null, dirty = false, lastSig = '', firstPaint = true;
+let filter = 'all', mode = localStorage.getItem('hs_mode') || 'grid';
+const api = (path = '', opt) => fetch(`/api/ws/${KEY}/proposals${path}`, opt).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const J = (method, body) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+const tot = (p) => (p.items || []).reduce((s, i) => s + i.qty * i.price, 0);
+const stageLabel = (s) => (s === 'sent' ? 'live' : s === 'accepted' ? 'won' : s);
+
+function attention(p) {
+  if (!p || p.status === 'draft' || p.status === 'accepted') return '';
+  const age = Date.now() - new Date(p.createdAt).getTime();
+  if (p.status === 'sent' && !p.views && age > 2 * 864e5) return 'Not opened';
+  const last = p.viewLog && p.viewLog.at(-1);
+  if (p.status === 'viewed' && last && Date.now() - new Date(last).getTime() > 4 * 864e5) return 'Gone quiet';
+  return '';
+}
+
+function sumCurrency(list) {
+  const by = {};
+  list.forEach((p) => { by[p.currency || 'USD'] = (by[p.currency || 'USD'] || 0) + tot(p); });
+  const parts = Object.entries(by);
+  if (!parts.length) return { text: money(0, 'USD'), n: 0, cur: 'USD' };
+  if (parts.length === 1) return { text: money(parts[0][1], parts[0][0]), n: parts[0][1], cur: parts[0][0] };
+  return { text: parts.map(([c, n]) => money(n, c)).join(' · '), n: parts[0][1], cur: parts[0][0] };
+}
+
+function viewsByDay(days = 14) {
+  const buckets = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+    buckets.push({ t: d.getTime(), label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), n: 0 });
+  }
+  LIST.forEach((p) => (p.viewLog || []).forEach((iso) => {
+    const d = new Date(iso); d.setHours(0, 0, 0, 0);
+    const b = buckets.find((x) => x.t === d.getTime());
+    if (b) b.n += 1;
+  }));
+  return buckets;
+}
+
+function areaSVG(buckets) {
+  const w = 360, h = 150, top = 14, bot = 28;
+  const max = Math.max(1, ...buckets.map((b) => b.n));
+  const step = (w - 16) / (buckets.length - 1);
+  const pts = buckets.map((b, i) => [8 + i * step, top + (1 - b.n / max) * (h - top - bot)]);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${pts.at(-1)[0].toFixed(1)},${h - bot} L${pts[0][0].toFixed(1)},${h - bot} Z`;
+  const marks = [0, Math.floor((buckets.length - 1) / 2), buckets.length - 1];
+  const labels = marks.map((i) => `<text x="${pts[i][0].toFixed(1)}" y="${h - 6}" text-anchor="${i === 0 ? 'start' : i === buckets.length - 1 ? 'end' : 'middle'}">${buckets[i].label}</text>`).join('');
+  const dots = pts.map((p, i) => buckets[i].n ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.1"><title>${buckets[i].label}: ${buckets[i].n} open${buckets[i].n === 1 ? '' : 's'}</title></circle>` : '').join('');
+  const total = buckets.reduce((s, b) => s + b.n, 0);
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${total} client opens in the last 14 days">
+    <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0f766e" stop-opacity="0.35"/><stop offset="100%" stop-color="#0f766e" stop-opacity="0"/></linearGradient></defs>
+    <path class="area" d="${area}"/><path class="line" d="${line}"/>${dots}${labels}</svg>`;
+}
+
+function donut(rate) {
+  const r = 46, c = 2 * Math.PI * r, dash = Math.max(0, Math.min(1, rate)) * c;
+  return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Close rate ${Math.round(rate * 100)} percent">
+    <circle class="track" cx="60" cy="60" r="${r}"/>
+    <circle class="val" cx="60" cy="60" r="${r}" stroke-dasharray="${dash.toFixed(1)} ${(c - dash).toFixed(1)}" transform="rotate(-90 60 60)"/>
+    <text x="60" y="68">${Math.round(rate * 100)}%</text></svg>`;
+}
+
+function spark(p) {
+  const counts = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i));
+    const t = d.getTime();
+    return (p.viewLog || []).filter((iso) => { const x = new Date(iso); x.setHours(0, 0, 0, 0); return x.getTime() === t; }).length;
+  });
+  const max = Math.max(1, ...counts);
+  return `<span class="spark" title="Opens, last 7 days">${counts.map((n) => `<i class="${n ? 'on' : ''}" style="height:${Math.max(4, (n / max) * 26)}px"></i>`).join('')}</span>`;
+}
+
+function viewsChart(p, days = 14) {
+  const buckets = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+    buckets.push({ t: d.getTime(), n: 0 });
+  }
+  (p.viewLog || []).forEach((iso) => {
+    const d = new Date(iso); d.setHours(0, 0, 0, 0);
+    const b = buckets.find((x) => x.t === d.getTime());
+    if (b) b.n += 1;
+  });
+  const w = 320, h = 64, pad = 6, base = h - 8;
+  const max = Math.max(1, ...buckets.map((b) => b.n));
+  const step = (w - pad * 2) / Math.max(1, buckets.length - 1);
+  const pts = buckets.map((b, i) => [pad + i * step, pad + (1 - b.n / max) * (base - pad * 2)]);
+  const line = pts.map((pnt, i) => `${i ? 'L' : 'M'}${pnt[0].toFixed(1)},${pnt[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${pts.at(-1)[0].toFixed(1)},${base} L${pts[0][0].toFixed(1)},${base} Z`;
+  const dots = pts.map((pnt, i) => buckets[i].n ? `<circle cx="${pnt[0].toFixed(1)}" cy="${pnt[1].toFixed(1)}" r="2.4"><title>${buckets[i].n} open${buckets[i].n === 1 ? '' : 's'}</title></circle>` : '').join('');
+  const total = buckets.reduce((s, b) => s + b.n, 0);
+  return `<svg class="sparkline" viewBox="0 0 ${w} ${h}" role="img" aria-label="${total} client opens in the last ${days} days"><path class="area" d="${area}"/><path class="line" d="${line}"/>${dots}</svg>`;
+}
+
+async function load(first) {
+  let d;
+  try { d = await api(); } catch { if (first) { localStorage.removeItem('hs_session'); localStorage.removeItem('hs_key'); location.replace('/#start'); } return; }
+  WS = d.workspace; LIST = d.proposals;
+  $('#wsname').textContent = WS.name;
+  $('#hello').textContent = WS.name;
+  $('#mcpurl').textContent = WS.mcp;
+  const conn = $('#conn');
+  if (WS.lastMcpAt) { conn.className = 'conn on'; conn.innerHTML = `<i></i>Claude · ${ago(WS.lastMcpAt)}`; }
+  else { conn.className = 'conn'; conn.innerHTML = '<i></i>Claude not linked'; }
+  const ids = new Set(LIST.map((p) => p.id));
+  const fresh = seen ? LIST.filter((p) => !seen.has(p.id)) : [];
+  seen = ids;
+  const sig = JSON.stringify(LIST);
+  const changed = sig !== lastSig;
+  lastSig = sig;
+  if (fresh.length) {
+    const c = fresh.find((p) => p.source === 'claude');
+    toast(c ? `Claude drafted “${c.title}”` : 'New proposal added');
+  }
+  if (changed || first) render(new Set(fresh.map((p) => p.id)), first);
+  if (cur && !dirty) {
+    const p = LIST.find((x) => x.id === cur.id);
+    if (p && (p.updatedAt !== cur.updatedAt || p.views !== cur.views || p.status !== cur.status)) openEditor(p.id, true);
+  }
+}
+
+function paintNumbers(first) {
+  const open = LIST.filter((p) => p.status === 'sent' || p.status === 'viewed');
+  const won = LIST.filter((p) => p.status === 'accepted');
+  const drafts = LIST.filter((p) => p.status === 'draft');
+  const published = LIST.filter((p) => p.status !== 'draft');
+  const openSum = sumCurrency(open), wonSum = sumCurrency(won);
+  const views = LIST.reduce((s, p) => s + (p.views || 0), 0);
+  const attn = LIST.filter(attention);
+  const setMoney = (id, pack) => {
+    const el = $(id);
+    if (first && pack.cur && String(pack.text).startsWith(pack.cur === 'USD' ? '$' : '')) countUp(el, pack.n, pack.cur);
+    else el.textContent = pack.text;
+  };
+  if (first) countUp($('#s1'), LIST.length); else $('#s1').textContent = LIST.length;
+  setMoney('#s2', openSum);
+  setMoney('#s3', wonSum);
+  if (first) countUp($('#s4'), views); else $('#s4').textContent = views;
+  $('#s1s').textContent = `${drafts.length} still drafts`;
+  $('#s2s').textContent = open.length ? `${open.length} with clients` : 'Nothing out for signature';
+  const rate = published.length ? won.length / published.length : 0;
+  $('#s3s').textContent = published.length ? `${won.length} of ${published.length} sent · ${Math.round(rate * 100)}% close rate` : 'Nothing sent yet';
+  $('#s4s').textContent = 'Recorded on live links';
+  $('#sub').textContent = attn.length ? `${LIST.length} proposals · ${attn.length} need a follow-up` : `${LIST.length} proposals · nothing waiting on you`;
+  $('#fattn').textContent = attn.length ? `Follow up · ${attn.length}` : 'Follow up';
+  return rate;
+}
+
+function paintInsights() {
+  const rate = paintNumbers(firstPaint);
+  const buckets = viewsByDay();
+  const opens = buckets.reduce((s, b) => s + b.n, 0);
+  const stages = [['draft', 'Draft'], ['sent', 'Live'], ['viewed', 'Viewed'], ['accepted', 'Won']];
+  const rows = stages.map(([key, label]) => {
+    const items = LIST.filter((p) => p.status === key);
+    return { key, label, n: items.length, money: sumCurrency(items) };
+  });
+  const max = Math.max(1, ...rows.map((r) => r.money.n));
+  const won = LIST.filter((p) => p.status === 'accepted').length;
+  const published = LIST.filter((p) => p.status !== 'draft').length;
+  $('#insights').innerHTML = `
+    <article class="glass chart-card">
+      <div class="h"><span>Client opens</span><small class="mute">${opens} in 14 days</small></div>
+      ${areaSVG(buckets)}
+    </article>
+    <article class="glass chart-card">
+      <div class="h"><span>Pipeline</span><small class="mute">By stage</small></div>
+      <div class="bars" style="margin-top:16px">${rows.map((r) => `<div class="frow"><span>${r.label}</span><div class="track"><i style="width:${Math.max(6, (r.money.n / max) * 100)}%"></i></div><b>${r.n ? r.money.text : '—'}</b></div>`).join('')}</div>
+    </article>
+    <article class="glass chart-card">
+      <div class="h"><span>Close rate</span><small class="mute">Of what you sent</small></div>
+      <div class="donutwrap">${donut(rate)}
+        <div class="legend"><div><b>${won}</b> signed</div><div><b>${published - won}</b> still open</div><div><b>${LIST.filter((p) => p.status === 'draft').length}</b> private drafts</div></div>
+      </div>
+    </article>`;
+
+  const events = [];
+  LIST.forEach((p) => {
+    events.push({ t: p.createdAt, kind: 'created', id: p.id, text: `Draft started · ${p.client || p.title}` });
+    if (p.viewLog && p.viewLog.length) events.push({ t: p.viewLog.at(-1), kind: 'view', id: p.id, text: `${p.client || p.title} opened it · ${p.views} total` });
+    if (p.signedAt) events.push({ t: p.signedAt, kind: 'sign', id: p.id, text: `${p.signedBy} signed ${p.title}` });
+  });
+  events.sort((a, b) => b.t.localeCompare(a.t));
+  $('#activity').innerHTML = `<h3>Recent activity</h3><div class="feed">${events.slice(0, 7).map((e) => `<button type="button" data-id="${e.id}"><i class="${e.kind}"></i><span>${esc(e.text)}</span><small>${ago(e.t)}</small></button>`).join('') || '<p class="mute">No activity yet.</p>'}</div>`;
+  $$('#activity [data-id]').forEach((b) => b.onclick = () => openEditor(b.dataset.id));
+
+  const top = [...LIST].sort((a, b) => tot(b) - tot(a)).slice(0, 6);
+  const peak = Math.max(1, ...top.map(tot));
+  $('#clients').innerHTML = `<h3>Largest proposals</h3><div class="cbar">${top.map((p) => `<button type="button" data-id="${p.id}"><span>${esc(p.client || p.title)}</span><b>${money(tot(p), p.currency)}</b><div class="track"><i style="width:${(tot(p) / peak) * 100}%"></i></div></button>`).join('')}</div>`;
+  $$('#clients [data-id]').forEach((b) => b.onclick = () => openEditor(b.dataset.id));
+  firstPaint = false;
+}
+
+function visible() {
+  const query = ($('#q').value || '').trim().toLowerCase();
+  return LIST.filter((p) => {
+    if (filter === 'attention') return !!attention(p);
+    if (filter !== 'all' && p.status !== filter) return false;
+    if (!query) return true;
+    return `${p.title} ${p.client} ${p.email}`.toLowerCase().includes(query);
+  });
+}
+
+function card(p, i, fresh, compact) {
+  const flag = attention(p);
+  const live = (p.status === 'sent' || p.status === 'viewed') ? Math.max(0, Math.floor((Date.now() - new Date(p.createdAt).getTime()) / 864e5)) : null;
+  const tag = p.source === 'claude' ? '<span class="tag">CLAUDE</span>' : p.source === 'sample' ? '<span class="tag">SAMPLE</span>' : '';
+  if (compact) {
+    return `<article class="glass bcard" data-id="${p.id}"><div class="meta"><span class="chip ${p.status}">${stageLabel(p.status)}</span><span style="display:flex;gap:6px;align-items:center">${tag}${spark(p)}</span></div><h3>${esc(p.title)}</h3><div class="mute" style="font-size:13px">${esc(p.client) || 'No client yet'}${p.sector ? ' · ' + esc(p.sector) : ''}</div><div class="amt">${money(tot(p), p.currency)}</div>${flag ? `<div class="attn">${flag}</div>` : ''}</article>`;
+  }
+  return `<article class="glass glow lift pc ${fresh.has(p.id) ? 'fresh' : ''}" data-id="${p.id}" style="animation-delay:${i * 40}ms">
+    <div class="meta"><span class="chip ${p.status}">${stageLabel(p.status)}</span><span style="display:flex;gap:6px;align-items:center">${tag}${spark(p)}</span></div>
+    <h3>${esc(p.title)}</h3>
+    <div class="mute">${esc(p.client) || 'No client yet'}${p.email ? ' · ' + esc(p.email) : ''}${p.sector ? ' · ' + esc(p.sector) : ''}</div>
+    <div class="amt grad-text">${money(tot(p), p.currency)}</div>
+    ${viewsChart(p)}
+    ${flag ? `<div class="attn">${flag}</div>` : ''}
+    ${p.notes ? `<div class="faint" style="font-size:13px">${esc(p.notes)}</div>` : ''}
+    <div class="foot"><span>${p.views} open${p.views === 1 ? '' : 's'}${live !== null ? ` · live ${live}d` : ''}</span><span>${p.validUntil ? 'Valid ' + new Date(p.validUntil + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : (p.signedBy ? 'Signed by ' + esc(p.signedBy) : 'Updated ' + ago(p.updatedAt))}</span><span>${p.source === 'claude' ? 'Claude' : p.source === 'sample' ? 'Sample' : 'Manual'}</span></div>
+  </article>`;
+}
+
+function render(fresh = new Set(), first) {
+  paintInsights();
+  const rows = visible();
+  const l = $('#list');
+  l.className = mode === 'board' ? 'board' : 'list';
+  if (!rows.length) {
+    l.className = 'list';
+    if (!LIST.length) {
+      l.innerHTML = `<div class="glass empty"><div class="eyebrow">A clean book</div><h3 style="font-size:28px;margin-top:8px">Your first proposal starts here</h3>
+        <p class="mute" style="margin-top:8px;max-width:520px">Connect Claude and describe the deal in plain words, or draft one yourself. The client gets a live link they can read and sign.</p>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap"><button class="btn primary" id="emptyconnect" type="button">Connect Claude</button><button class="btn" id="emptynew" type="button">New proposal</button></div></div>`;
+      $('#emptyconnect').onclick = () => showM(true);
+      $('#emptynew').onclick = $('#new').onclick;
+    } else {
+      l.innerHTML = `<div class="glass empty"><h3 style="font-size:28px">Nothing in this view</h3><p class="mute" style="margin-top:6px">Try another stage, or clear the search.</p></div>`;
+    }
+    return;
+  }
+  if (mode === 'board') {
+    const cols = [['draft', 'Draft'], ['sent', 'Live'], ['viewed', 'Viewed'], ['accepted', 'Won']];
+    l.innerHTML = cols.map(([key, label]) => {
+      const items = rows.filter((p) => p.status === key);
+      return `<div class="col"><header>${label} <em>${items.length}</em></header>${items.map((p) => card(p, 0, fresh, true)).join('') || '<p class="faint" style="padding:8px;font-size:13px">Empty</p>'}</div>`;
+    }).join('');
+  } else {
+    l.innerHTML = rows.map((p, i) => card(p, first ? i : 0, fresh, false)).join('');
+  }
+  $$('[data-id]', l).forEach((c) => c.onclick = () => openEditor(c.dataset.id));
+}
+
+function openEditor(id, soft) {
+  const p = LIST.find((x) => x.id === id); if (!p) return;
+  cur = JSON.parse(JSON.stringify(p));
+  if (!soft) dirty = false;
+  const link = `${location.origin}/p/${p.id}`;
+  const flag = attention(p);
+  $('#drawer').innerHTML = `
+    <div class="dh"><div style="display:flex;gap:8px;align-items:center"><span class="chip ${p.status}">${stageLabel(p.status)}</span>${flag ? `<span class="attn">${flag}</span>` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="btn sm" target="_blank" href="/p/${p.id}" style="${p.status === 'draft' ? 'display:none' : ''}">Client view</a><a class="btn sm" target="_blank" href="/p/${p.id}?v=0" style="${p.status === 'draft' ? 'display:none' : ''}">Preview</a><button class="x" id="close" type="button" aria-label="Close">✕</button></div></div>
+    <div class="db">
+      <div class="act"><div><small>Opens</small><b>${p.views}</b></div><div><small>Last open</small><b>${ago(p.viewLog && p.viewLog.at(-1))}</b></div><div><small>Signed by</small><b>${esc(p.signedBy) || '—'}</b></div><div><small>Valid until</small><b>${p.validUntil ? new Date(p.validUntil + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}</b></div><div><small>Source</small><b>${esc(p.source || 'manual')}</b></div><div><small>Updated</small><b>${ago(p.updatedAt)}</b></div></div>
+      <div class="field"><span>Client opens · last 14 days</span>${viewsChart(p)}</div>
+      ${p.status !== 'draft' ? `<div class="linkbox"><span>${esc(link)}</span><button class="btn sm" id="cplink" type="button">Copy link</button></div>` : '<div class="mute" style="font-size:14px">Still a draft. Clients cannot open it until you publish.</div>'}
+      <label class="field"><span>Title</span><input data-f="title" value="${esc(p.title)}"></label>
+      <div class="two"><label class="field"><span>Client</span><input data-f="client" value="${esc(p.client)}"></label><label class="field"><span>Email</span><input data-f="email" value="${esc(p.email)}"></label></div>
+      <div class="two"><label class="field"><span>Currency</span><select data-f="currency">${['USD','EUR','GBP','INR','SGD','AED','AUD','CAD'].map((c) => `<option ${c === p.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+        <label class="field"><span>Valid until</span><input type="date" data-f="validUntil" value="${esc(p.validUntil)}"></label></div>
+      <label class="field"><span>Summary</span><textarea data-f="summary">${esc(p.summary)}</textarea></label>
+      <label class="field"><span>Internal note</span><textarea data-f="notes" placeholder="Only your workspace can see this.">${esc(p.notes || '')}</textarea></label>
+      <div><div class="h" style="margin-bottom:8px"><span>Sections</span><button class="btn sm" id="addsec" type="button">Add</button></div><div id="secs" style="display:grid;gap:8px"></div></div>
+      <div><div class="h" style="margin-bottom:8px"><span>Line items</span><button class="btn sm" id="addli" type="button">Add</button></div><div id="lis" style="display:grid;gap:8px"></div></div>
+      <div><div class="h" style="margin-bottom:8px"><span>Team</span><button class="btn sm" id="addteam" type="button">Add</button></div><div id="team" style="display:grid;gap:8px"></div></div>
+      <div class="tot"><span class="mute" style="font:500 14px var(--sans)">Total</span><span class="grad-text" id="ttl"></span></div>
+    </div>
+    <div class="df"><div style="display:flex;gap:8px"><button class="btn sm" id="dup" type="button">Duplicate</button><button class="btn danger sm" id="del" type="button">Delete</button></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="save" type="button">Save</button>
+      ${p.status === 'accepted' ? '' : p.status === 'draft' ? '<button class="btn primary" id="pub" type="button">Publish</button>' : '<button class="btn" id="unpub" type="button">Unpublish</button>'}</div></div>`;
+  drawLists();
+  $$('[data-f]').forEach((el) => el.oninput = () => { cur[el.dataset.f] = el.value; dirty = true; if (el.dataset.f === 'currency') totalUp(); });
+  $('#close').onclick = closeEditor;
+  $('#save').onclick = () => save();
+  $('#addsec').onclick = () => { cur.sections.push({ heading: '', body: '' }); dirty = true; drawLists(); };
+  $('#addli').onclick = () => { cur.items.push({ description: '', qty: 1, price: 0 }); dirty = true; drawLists(); };
+  $('#addteam').onclick = () => { cur.team.push({ name: '', role: '' }); dirty = true; drawLists(); };
+  if ($('#cplink')) $('#cplink').onclick = () => copy(link, 'Client link copied');
+  if ($('#pub')) $('#pub').onclick = () => save('sent');
+  if ($('#unpub')) $('#unpub').onclick = () => save('draft');
+  $('#dup').onclick = async () => {
+    const { id, status, views, viewLog, signedBy, signedAt, createdAt, updatedAt, source, ws, ...rest } = cur;
+    const np = await api('', J('POST', { ...rest, title: `${cur.title || 'Untitled proposal'} (copy)` }));
+    await load(); openEditor(np.id); toast('Duplicated as a draft');
+  };
+  $('#del').onclick = async () => { if (!confirm('Delete this proposal? The client link will stop working.')) return; await api('/' + cur.id, { method: 'DELETE' }); closeEditor(); toast('Deleted'); load(); };
+  $('#drawer').classList.add('on'); $('#scrim').classList.add('on');
+}
+
+function drawLists() {
+  cur.team = cur.team || [];
+  $('#secs').innerHTML = cur.sections.map((s, i) => `<div class="sec"><div style="display:flex;gap:8px"><input placeholder="Heading" data-s="${i}" data-k="heading" value="${esc(s.heading)}"><button class="x" data-rs="${i}" type="button">✕</button></div><textarea placeholder="What the client should know" data-s="${i}" data-k="body">${esc(s.body)}</textarea></div>`).join('') || '<div class="faint" style="font-size:13px">No sections yet.</div>';
+  $('#lis').innerHTML = cur.items.map((s, i) => `<div class="li"><input placeholder="Description" data-i="${i}" data-k="description" value="${esc(s.description)}"><input type="number" min="0" step="any" data-i="${i}" data-k="qty" value="${s.qty}" title="Quantity"><input type="number" min="0" step="any" data-i="${i}" data-k="price" value="${s.price}" title="Unit price"><button class="x" data-ri="${i}" type="button">✕</button></div>`).join('') || '<div class="faint" style="font-size:13px">No line items yet.</div>';
+  $('#team').innerHTML = cur.team.map((t, i) => `<div class="tm"><input placeholder="Name" data-t="${i}" data-k="name" value="${esc(t.name)}"><input placeholder="Role" data-t="${i}" data-k="role" value="${esc(t.role)}"><button class="x" data-rt="${i}" type="button">✕</button></div>`).join('') || '<div class="faint" style="font-size:13px">No team yet.</div>';
+  $$('[data-s]').forEach((el) => el.oninput = () => { cur.sections[+el.dataset.s][el.dataset.k] = el.value; dirty = true; });
+  $$('[data-i]').forEach((el) => el.oninput = () => { cur.items[+el.dataset.i][el.dataset.k] = el.type === 'number' ? +el.value || 0 : el.value; dirty = true; totalUp(); });
+  $$('[data-t]').forEach((el) => el.oninput = () => { cur.team[+el.dataset.t][el.dataset.k] = el.value; dirty = true; });
+  $$('[data-rs]').forEach((b) => b.onclick = () => { cur.sections.splice(+b.dataset.rs, 1); dirty = true; drawLists(); });
+  $$('[data-ri]').forEach((b) => b.onclick = () => { cur.items.splice(+b.dataset.ri, 1); dirty = true; drawLists(); totalUp(); });
+  $$('[data-rt]').forEach((b) => b.onclick = () => { cur.team.splice(+b.dataset.rt, 1); dirty = true; drawLists(); });
+  totalUp();
+}
+const totalUp = () => { $('#ttl').textContent = money(tot(cur), cur.currency); };
+
+async function save(status) {
+  const b = { title: cur.title, client: cur.client, email: cur.email, summary: cur.summary, notes: cur.notes, currency: cur.currency, validUntil: cur.validUntil, sections: cur.sections, items: cur.items, team: cur.team };
+  if (status) b.status = status;
+  try {
+    await api('/' + cur.id, J('PUT', b));
+    dirty = false;
+    toast(status === 'sent' ? 'Published. The link is live.' : status === 'draft' ? 'Back to draft' : 'Saved');
+    await load();
+    openEditor(cur.id, false);
+  } catch { toast('Could not save'); }
+}
+function closeEditor() { $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); cur = null; dirty = false; }
+$('#scrim').onclick = () => { if (!dirty || confirm('Discard unsaved changes?')) closeEditor(); };
+
+$('#new').onclick = async () => { const p = await api('', J('POST', { title: 'Untitled proposal', currency: 'USD' })); await load(); openEditor(p.id); };
+const modal = $('#modal');
+const showM = (on) => modal.classList.toggle('on', on);
+$('#connect').onclick = () => showM(true);
+$('#closem').onclick = () => showM(false);
+modal.onclick = (e) => { if (e.target === modal) showM(false); };
+$('#cpmcp').onclick = () => copy(WS.mcp, 'MCP link copied');
+$('#q').oninput = () => render();
+$$('#filters [data-f]').forEach((b) => b.onclick = () => { filter = b.dataset.f; $$('#filters [data-f]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
+$$('.seg [data-m]').forEach((b) => {
+  b.classList.toggle('on', b.dataset.m === mode);
+  b.onclick = () => { mode = b.dataset.m; localStorage.setItem('hs_mode', mode); $$('.seg [data-m]').forEach((x) => x.classList.toggle('on', x === b)); render(); };
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { showM(false); if (cur && !dirty) closeEditor(); return; }
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); $('#new').click(); }
+  if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+});
+
+load(true).then(() => {
+  if (qs.get('welcome')) showM(true);
+  const o = qs.get('open'); if (o) openEditor(o);
+  history.replaceState(null, '', '/app');
+});
+setInterval(() => { if (!document.hidden) load(); }, 4000);
+</script>
+</body>
+</html>

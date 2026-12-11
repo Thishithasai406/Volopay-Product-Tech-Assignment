@@ -1,0 +1,9 @@
+{
+  "name": "handshake",
+  "version": "1.0.0",
+  "description": "Proposals that Claude writes and your app keeps alive. No AI inside.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
