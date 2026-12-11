@@ -23,7 +23,6 @@ There is no AI inside Handshake: zero model keys, zero token costs, zero markup 
 - [ System Architecture](#️-system-architecture)
 - [ Deploy & Public URL](#️-deploy--public-url)
 - [ Verification Status](#-verification-status)
-- [ Current Limitations](#️-current-limitations)
 - [ Key Differentiator](#-key-differentiator)
 - [ Claude Integration Setup](#-claude-integration-setup)
 - [ Contributing](#-contributing)
@@ -62,6 +61,7 @@ Claude brief → Draft proposal → Live link → Open tracking → Signature �
 ```
 
 (⬆ Back to top)
+
 
 ##  Core Features
 
@@ -289,15 +289,6 @@ Environment variables:
 
 (⬆ Back to top)
 
-##  Current Limitations
-
-- **Storage** — single JSON file; fine for a demo/small studio, not multi-tenant scale. Move to SQLite/Postgres for production.
-- **No e-mail notifications** — opens and signatures only show inside the dashboard.
-- **Manual editing coverage** — the dashboard edits core fields, sections, line items, and team; phases, payments, outcomes, deliverables, and assumptions are currently Claude-written (editable via `update_proposal`).
-- **Quick tunnels are ephemeral** — the `trycloudflare.com` URL changes when the tunnel restarts; use a named tunnel or real deploy for a permanent URL.
-- **Single process** — no clustering; the debounced JSON save assumes one writer.
-
-(⬆ Back to top)
 
 ##  Key Differentiator
 
