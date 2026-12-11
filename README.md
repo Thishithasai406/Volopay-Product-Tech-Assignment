@@ -27,17 +27,20 @@ There is no AI inside Handshake: zero model keys, zero token costs, zero markup 
 - [ Key Differentiator](#-key-differentiator)
 - [ Claude Integration Setup](#-claude-integration-setup)
 - [ Contributing](#-contributing)
-- [ Team](#-team)
 - [ Acknowledgments](#-acknowledgments)
-- [ License](#-license)
+
 
 (⬆ Back to top)
 
 ##  What Handshake Does
 
-A proposal sent inside a chat disappears the moment the conversation ends. The client can't re-read it, you can't see whether they opened it, and "yes" arrives as a vague reply buried three chats down.
+Handshake is for freelancers, agencies, and consultants who send five to thirty proposals a month. The problem is that proposals live in docs, PDFs, and chat scrollback — nobody knows if the client opened it, edits get lost in email, and signatures are a whole separate tool.
 
-Handshake answers four questions for every deal:
+Now, why not just use Claude? Because Claude can *write* a proposal — but a chat can't keep a live link, can't track who opened it, can't collect a signature, and can't remember where the deal stands next week. **Handshake is the part Claude can't be.**
+
+And here's the part that matters for the business: there is zero AI cost to us. The customer's own Claude plan does the writing over MCP. We only sell the live, trackable, signable page — our entire cost is a JSON file and a static page.
+
+For every deal, Handshake answers four questions:
 
 1. **Where is the proposal?** — a stable live link, not a scrollback message.
 2. **Is the client reading it?** — every open is recorded with a timestamp.
