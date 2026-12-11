@@ -8,6 +8,8 @@ Handshake is a proposal workspace for studios and agencies that already pay for 
 
 There is no AI inside Handshake: zero model keys, zero token costs, zero markup on inference. The expensive part — the writing — happens on the customer's own Claude plan. Handshake only stores, serves, tracks, and signs.
 
+---
+
 ## Table of Contents
 
 - [ What Handshake Does](#-what-handshake-does)
@@ -28,6 +30,7 @@ There is no AI inside Handshake: zero model keys, zero token costs, zero markup 
 - [ Contributing](#-contributing)
 - [ Acknowledgments](#-acknowledgments)
 
+---
 
 (⬆ Back to top)
 
@@ -62,6 +65,7 @@ Claude brief → Draft proposal → Live link → Open tracking → Signature �
 
 (⬆ Back to top)
 
+---
 
 ##  Core Features
 
@@ -91,6 +95,8 @@ Signed-in visitors see a "Your book" section on the landing page with their real
 
 (⬆ Back to top)
 
+---
+
 ##  Project Structure
 
 ```
@@ -111,6 +117,7 @@ handshake/
 ```
 
 (⬆ Back to top)
+---
 
 ##  Technology Stack
 
@@ -132,6 +139,8 @@ handshake/
 - `DATA_DIR` / `BASE_URL` / `PORT` environment configuration
 
 (⬆ Back to top)
+---
+
 
 ##  Accounts & Security
 
@@ -146,6 +155,8 @@ handshake/
 | Signing | Stores name + timestamp only — no other client data collected |
 
 (⬆ Back to top)
+
+---
 
 ##  API Endpoints
 
@@ -164,6 +175,8 @@ handshake/
 
 (⬆ Back to top)
 
+---
+
 ##  Proposal Lifecycle
 
 ```
@@ -180,6 +193,8 @@ DRAFT ──publish──▶ LIVE (sent) ──client opens──▶ VIEWED ─�
 
 (⬆ Back to top)
 
+---
+
 ##  Client Signing Flow
 
 1. Client opens the `/p/:id` link from any device.
@@ -190,6 +205,8 @@ DRAFT ──publish──▶ LIVE (sent) ──client opens──▶ VIEWED ─�
 6. The dashboard activity feed records the signature immediately.
 
 (⬆ Back to top)
+
+---
 
 ##  MCP Integration
 
@@ -207,6 +224,8 @@ Claude writes the commercial content — Handshake only stores, serves, tracks, 
 
 (⬆ Back to top)
 
+---
+
 ##  Dashboard Analytics
 
 - **Stat cards** — proposal count, open pipeline value, signed value, total client opens (animated count-ups).
@@ -218,6 +237,8 @@ Claude writes the commercial content — Handshake only stores, serves, tracks, 
 - **Proposal drawer** — 6-stat summary, 14-day opens chart, full editor, publish/unpublish, duplicate, delete, copy link.
 
 (⬆ Back to top)
+
+---
 
 ##  System Architecture
 
@@ -246,6 +267,8 @@ Claude writes the commercial content — Handshake only stores, serves, tracks, 
 
 (⬆ Back to top)
 
+---
+
 ##  Deploy & Public URL
 
 Claude's servers cannot reach `localhost` — the MCP endpoint must be public `https://`.
@@ -272,6 +295,8 @@ Environment variables:
 
 (⬆ Back to top)
 
+---
+
 ##  Verification Status
 
 | Component | Status |
@@ -288,6 +313,8 @@ Environment variables:
 
 
 (⬆ Back to top)
+
+---
 
 
 ##  Key Differentiator
@@ -306,6 +333,8 @@ CHAT MESSAGE          HANDSHAKE
 
 (⬆ Back to top)
 
+---
+
 ##  Claude Integration Setup
 
 1. **Public URL** — deploy the app or run the bundled tunnel (see above).
@@ -319,10 +348,14 @@ CHAT MESSAGE          HANDSHAKE
 
 (⬆ Back to top)
 
+---
+
 ##  Contributing
 
 Handshake is a zero-dependency Node.js app — clone it, `npm start`, and you're running. The frontend is plain HTML/CSS/JS in `public/`; the entire backend is `server.js`. PRs welcome for tests, notifications, and richer editors.
 
+
+---
 
 ## 🙏 Acknowledgments
 
